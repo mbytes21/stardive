@@ -44,17 +44,19 @@ extension ChatCompletionsActionModel {
 
     /// Nemotron 3.5 Super VL on NVIDIA's API, the primary when there is an NVIDIA key and no
     /// OpenRouter key. Low-effort reasoning, since the default spends longer thinking per look.
-    public static func nemotron(apiKey: String) -> ChatCompletionsActionModel {
+    /// Without the screenshot it still answers while NVIDIA's image screening is down (HTTP 503).
+    public static func nemotron(apiKey: String, sendsScreenshot: Bool = true) -> ChatCompletionsActionModel {
         ChatCompletionsActionModel(Configuration(
             endpoint: URL(string: "https://integrate.api.nvidia.com/v1/chat/completions")!,
             apiKey: apiKey,
             model: nemotronID,
-            name: "nemotron-3.5-super-vl",
+            name: sendsScreenshot ? "nemotron-3.5-super-vl" : "nemotron-3.5-super-vl (no screenshot)",
             extraBody: [
                 "max_tokens": 2000,
                 "stream_options": ["include_usage": true],
                 "chat_template_kwargs": ["enable_thinking": true, "low_effort": true],
-            ]
+            ],
+            sendsScreenshot: sendsScreenshot
         ))
     }
 

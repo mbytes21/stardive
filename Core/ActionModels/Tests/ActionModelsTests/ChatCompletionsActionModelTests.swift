@@ -132,6 +132,15 @@ final class ChatCompletionsActionModelTests: XCTestCase {
         XCTAssertEqual(parts.last?["type"] as? String, "image_url")
     }
 
+    func testNemotronWithoutTheScreenshotSendsOnlyText() throws {
+        let request = try ChatCompletionsActionModel.nemotron(apiKey: key, sendsScreenshot: false)
+            .makeURLRequest(for: .init(instruction: "Open Calendar", observation: screen))
+        let json = try body(of: request)
+        XCTAssertEqual(json["model"] as? String, "nvidia/nemotron-3.5-super-vl-120b-a12b")
+        let messages = try XCTUnwrap(json["messages"] as? [[String: Any]])
+        XCTAssertTrue(messages.last?["content"] is String)
+    }
+
     func testRequestShape() throws {
         let request = try model(extraBody: ["max_tokens": 2000, "stream_options": ["include_usage": true], "stream": false])
             .makeURLRequest(for: ModelRequest(instruction: "Work out 7 times 8", observation: screen))

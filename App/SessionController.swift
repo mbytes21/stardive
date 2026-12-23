@@ -238,7 +238,10 @@ final class SessionController: ObservableObject {
         } else {
             guard actionChoice == .automatic else { throw Failure.missingKey("OpenRouter") }
             if let nvidia = SecretStore.get(.nvidia) {
-                primary = RetryingActionModel(logged(.nemotron(apiKey: nvidia)))
+                primary = RetryingActionModel(FallbackActionModel(
+                    primary: logged(.nemotron(apiKey: nvidia)),
+                    secondary: logged(.nemotron(apiKey: nvidia, sendsScreenshot: false))
+                ))
             } else {
                 primary = SecretStore.get(.cerebras).map { RetryingActionModel(logged(.inkling(apiKey: $0))) }
             }
