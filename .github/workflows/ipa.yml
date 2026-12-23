@@ -9,26 +9,27 @@ permissions:
   contents: read
 
 jobs:
-  packages:
+  tests:
     runs-on: xcode-27
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        package: [StardiveProtocol, RunnerClient, ActionModels, AgentLoop, SonioxSpeech]
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-      - run: swift test
-        working-directory: Core/${{ matrix.package }}
-
-  app-tests:
-    runs-on: xcode-27
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
+      # One Mac for every suite: GitHub had none free for a job per package.
+      - name: Test the packages
+        run: |
+          failed=
+          for package in StardiveProtocol RunnerClient ActionModels AgentLoop SonioxSpeech; do
+            echo "::group::$package"
+            swift test --package-path "Core/$package" || failed="$failed $package"
+            echo "::endgroup::"
+          done
+          test -z "$failed" || { echo "::error::Failed:$failed"; exit 1; }
       - run: command -v xcodegen || brew install xcodegen
+        if: ${{ !cancelled() }}
       - run: xcodegen generate
-      - name: Test on the first available iPhone simulator
+        if: ${{ !cancelled() }}
+      - name: Test the app on the first available iPhone simulator
+        if: ${{ !cancelled() }}
         run: |
           id=$(xcrun simctl list devices available | grep iPhone | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}' | head -1)
           xcodebuild test -project Stardive.xcodeproj -scheme Stardive -destination "id=$id"
