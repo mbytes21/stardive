@@ -22,6 +22,18 @@ final class ProviderKeyTests: XCTestCase {
         }
     }
 
+    func testNvidiaCheckAsksForOneTokenBecauseItsModelListIsPublic() throws {
+        let request = KeyProvider.nvidia.request(key: "example-key")
+        XCTAssertEqual(request.url?.absoluteString, "https://integrate.api.nvidia.com/v1/chat/completions")
+        XCTAssertEqual(request.httpMethod, "POST")
+        XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer example-key")
+        let body = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(request.httpBody)) as? [String: Any])
+        XCTAssertEqual(body["model"] as? String, "nvidia/nemotron-3.5-super-vl-120b-a12b")
+        XCTAssertEqual(body["max_tokens"] as? Int, 1)
+        XCTAssertEqual(KeyProvider.nvidia.result(status: 200, data: Data(#"{"choices":[{"index":0}]}"#.utf8)), .accepted)
+        XCTAssertNotEqual(KeyProvider.nvidia.result(status: 200, data: Data(#"{"data":[{"id":"model"}]}"#.utf8)), .accepted)
+    }
+
     func testChecksRequireAnAuthenticatedProviderReply() {
         let router = Data(#"{"data":{"label":"example"}}"#.utf8)
         let speech = Data(#"{"models":[{"id":"stt"}]}"#.utf8)

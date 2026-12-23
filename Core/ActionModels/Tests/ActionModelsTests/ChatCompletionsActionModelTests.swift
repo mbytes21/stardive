@@ -118,6 +118,20 @@ final class ChatCompletionsActionModelTests: XCTestCase {
         }
     }
 
+    func testNemotronGoesToNvidiaWithTheScreenshotAndLowEffort() throws {
+        let request = try ChatCompletionsActionModel.nemotron(apiKey: key)
+            .makeURLRequest(for: .init(instruction: "Open Calendar", observation: screen))
+        XCTAssertEqual(request.url?.absoluteString, "https://integrate.api.nvidia.com/v1/chat/completions")
+        XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer \(key)")
+        let json = try body(of: request)
+        XCTAssertEqual(json["model"] as? String, "nvidia/nemotron-3.5-super-vl-120b-a12b")
+        XCTAssertEqual(json["chat_template_kwargs"] as? [String: Bool], ["enable_thinking": true, "low_effort": true])
+        XCTAssertNil(json["provider"])
+        let messages = try XCTUnwrap(json["messages"] as? [[String: Any]])
+        let parts = try XCTUnwrap(messages.last?["content"] as? [[String: Any]])
+        XCTAssertEqual(parts.last?["type"] as? String, "image_url")
+    }
+
     func testRequestShape() throws {
         let request = try model(extraBody: ["max_tokens": 2000, "stream_options": ["include_usage": true], "stream": false])
             .makeURLRequest(for: ModelRequest(instruction: "Work out 7 times 8", observation: screen))

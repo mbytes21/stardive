@@ -101,14 +101,14 @@ private struct ProviderRow: View {
             KeyEditor(provider: provider, saved: $saved)
         } label: {
             HStack(spacing: 12) {
-                Image(systemName: provider == .openRouter ? "arrow.triangle.branch" : "waveform")
+                Image(systemName: provider == .soniox ? "waveform" : "arrow.triangle.branch")
                     .font(.body.weight(.medium))
                     .foregroundStyle(.white)
                     .frame(width: 34, height: 34)
-                    .background(provider == .openRouter ? Color.blue : Color.indigo, in: .rect(cornerRadius: 9))
+                    .background(provider == .openRouter ? Color.blue : provider == .nvidia ? Color.green : Color.indigo, in: .rect(cornerRadius: 9))
                 VStack(alignment: .leading, spacing: 3) {
                     Text(provider.rawValue)
-                    Text(provider == .openRouter ? "Actions and voice input" : "Optional live transcription")
+                    Text(provider.summary)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -178,9 +178,7 @@ private struct KeyEditor: View {
                 if replacing {
                     Text("The saved key stays in use until you save its replacement.")
                 } else {
-                    Text(provider == .openRouter
-                         ? "OpenRouter powers actions and can also transcribe your voice."
-                         : "Soniox transcribes as you speak. Without a key, Automatic uses Apple Speech.")
+                    Text(provider.details)
                 }
             }
 

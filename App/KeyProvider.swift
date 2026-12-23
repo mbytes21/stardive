@@ -1,15 +1,41 @@
+import ActionModels
 import Foundation
 
 enum KeyProvider: String, CaseIterable {
     case openRouter = "OpenRouter"
+    case nvidia = "NVIDIA"
     case soniox = "Soniox"
 
     var account: SecretStore.Name {
-        self == .openRouter ? .openrouter : .soniox
+        switch self {
+        case .openRouter: .openrouter
+        case .nvidia: .nvidia
+        case .soniox: .soniox
+        }
     }
 
     var dashboard: URL {
-        URL(string: self == .openRouter ? "https://openrouter.ai/settings/keys" : "https://console.soniox.com/")!
+        switch self {
+        case .openRouter: URL(string: "https://openrouter.ai/settings/keys")!
+        case .nvidia: URL(string: "https://build.nvidia.com/settings/api-keys")!
+        case .soniox: URL(string: "https://console.soniox.com/")!
+        }
+    }
+
+    var summary: String {
+        switch self {
+        case .openRouter: "Actions and voice input"
+        case .nvidia: "Actions without OpenRouter"
+        case .soniox: "Optional live transcription"
+        }
+    }
+
+    var details: String {
+        switch self {
+        case .openRouter: "OpenRouter powers actions and can also transcribe your voice."
+        case .nvidia: "NVIDIA’s Nemotron powers actions when Actions is set to Automatic and there is no OpenRouter key."
+        case .soniox: "Soniox transcribes as you speak. Without a key, Automatic uses Apple Speech."
+        }
     }
 
     static func cleaned(_ input: String) -> String? {
@@ -19,9 +45,20 @@ enum KeyProvider: String, CaseIterable {
     }
 
     func request(key: String) -> URLRequest {
-        let endpoint = self == .openRouter ? "https://openrouter.ai/api/v1/key" : "https://api.soniox.com/v1/models"
-        var request = URLRequest(url: URL(string: endpoint)!, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
+        let endpoint = switch self {
+        case .openRouter: "https://openrouter.ai/api/v1/key"
+        case .nvidia: "https://integrate.api.nvidia.com/v1/chat/completions"
+        case .soniox: "https://api.soniox.com/v1/models"
+        }
+        var request = URLRequest(url: URL(string: endpoint)!, cachePolicy: .reloadIgnoringLocalCacheData,
+                                 timeoutInterval: self == .nvidia ? 30 : 10)
         request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+        if self == .nvidia {
+            // NVIDIA lists its models for any key, even a bad one, so ask for a one-token reply.
+            request.httpMethod = "POST"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = Data(#"{"model":"\#(ChatCompletionsActionModel.nemotronID)","messages":[{"role":"user","content":"Hi"}],"max_tokens":1}"#.utf8)
+        }
         return request
     }
 
@@ -45,7 +82,11 @@ enum KeyProvider: String, CaseIterable {
         case 429: return .limited
         case 200:
             let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-            let valid = self == .openRouter ? json?["data"] is [String: Any] : json?["models"] is [[String: Any]]
+            let valid = switch self {
+            case .openRouter: json?["data"] is [String: Any]
+            case .nvidia: json?["choices"] is [[String: Any]]
+            case .soniox: json?["models"] is [[String: Any]]
+            }
             return valid ? .accepted : .unavailable
         default: return .unavailable
         }

@@ -104,7 +104,7 @@ struct ActionModelPicker: View {
                     Image(systemName: "sparkles").foregroundStyle(.tint)
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Automatic").font(.body.weight(.medium))
-                        Text("DeepSeek first, then GPT if needed")
+                        Text("DeepSeek first, then GPT if needed. With only an NVIDIA key, Nemotron.")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()

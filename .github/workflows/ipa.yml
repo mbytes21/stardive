@@ -1,0 +1,56 @@
+name: Build IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [nvidia-key]
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    runs-on: xcode-27
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [StardiveProtocol, RunnerClient, ActionModels, AgentLoop, SonioxSpeech]
+    steps:
+      - uses: actions/checkout@v7
+      - run: swift test
+        working-directory: Core/${{ matrix.package }}
+
+  app-tests:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: command -v xcodegen || brew install xcodegen
+      - run: xcodegen generate
+      - name: Test on the first available iPhone simulator
+        run: |
+          id=$(xcrun simctl list devices available | grep iPhone | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}' | head -1)
+          xcodebuild test -project Stardive.xcodeproj -scheme Stardive -destination "id=$id"
+
+  ipa:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: command -v xcodegen || brew install xcodegen
+      - run: xcodegen generate
+      # Unsigned on purpose: SideStore signs it with your Apple account.
+      - run: |
+          xcodebuild build -project Stardive.xcodeproj -scheme Stardive -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+      - run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/Stardive.app Payload/
+          test -d Payload/Stardive.app/PlugIns/StardiveWidgets.appex
+          zip -qry Stardive.ipa Payload
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Stardive-NVIDIA
+          path: Stardive.ipa
+          if-no-files-found: error

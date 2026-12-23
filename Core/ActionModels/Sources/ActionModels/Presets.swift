@@ -39,6 +39,25 @@ extension ChatCompletionsActionModel {
         ))
     }
 
+    /// The model `nemotron` runs, as NVIDIA's own API names it.
+    public static let nemotronID = "nvidia/nemotron-3.5-super-vl-120b-a12b"
+
+    /// Nemotron 3.5 Super VL on NVIDIA's API, the primary when there is an NVIDIA key and no
+    /// OpenRouter key. Low-effort reasoning, since the default spends longer thinking per look.
+    public static func nemotron(apiKey: String) -> ChatCompletionsActionModel {
+        ChatCompletionsActionModel(Configuration(
+            endpoint: URL(string: "https://integrate.api.nvidia.com/v1/chat/completions")!,
+            apiKey: apiKey,
+            model: nemotronID,
+            name: "nemotron-3.5-super-vl",
+            extraBody: [
+                "max_tokens": 2000,
+                "stream_options": ["include_usage": true],
+                "chat_template_kwargs": ["enable_thinking": true, "low_effort": true],
+            ]
+        ))
+    }
+
     /// The OpenRouter endpoint every OpenRouter preset posts to.
     private static let openRouter = URL(string: "https://openrouter.ai/api/v1/chat/completions")!
 

@@ -20,7 +20,7 @@ final class SessionController: ObservableObject {
         var description: String {
             switch self {
             case .microphoneDenied: "Microphone access was denied."
-            case .noModelKey: "Add an OpenRouter API key in Settings to start."
+            case .noModelKey: "Add an OpenRouter or NVIDIA API key in Settings to start."
             case .missingKey(let provider): "Missing \(provider) API key. Add it in Settings or choose another model."
             }
         }
@@ -237,7 +237,11 @@ final class SessionController: ObservableObject {
             secondary = models.fallback.map(logged)
         } else {
             guard actionChoice == .automatic else { throw Failure.missingKey("OpenRouter") }
-            primary = SecretStore.get(.cerebras).map { RetryingActionModel(logged(.inkling(apiKey: $0))) }
+            if let nvidia = SecretStore.get(.nvidia) {
+                primary = RetryingActionModel(logged(.nemotron(apiKey: nvidia)))
+            } else {
+                primary = SecretStore.get(.cerebras).map { RetryingActionModel(logged(.inkling(apiKey: $0))) }
+            }
             secondary = SecretStore.get(.gmi).map { logged(.terra(apiKey: $0)) }
         }
         switch (primary, secondary) {
